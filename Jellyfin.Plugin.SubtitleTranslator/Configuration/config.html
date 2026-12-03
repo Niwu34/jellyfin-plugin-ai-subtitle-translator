@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html>
+<head><meta charset="utf-8"><title>AI Subtitle Translator</title></head>
+<body>
+<div id="AiSubTransPage" data-role="page" class="page type-interior pluginConfigurationPage" data-require="emby-input,emby-button,emby-select,emby-checkbox">
+  <style>
+    #AiSubTransPage { --ast-accent: #00a4dc; --ast-ok: #3fb950; --ast-bad: #f0524f; --ast-warn: #d9a514; }
+    #AiSubTransPage .ast-wrap { max-width: 54em; margin: 0 auto; padding-bottom: 6em; }
+    #AiSubTransPage .ast-head h2 { margin: 0 0 .2em; font-size: 1.7em; font-weight: 600; }
+    #AiSubTransPage .ast-head p { margin: 0; opacity: .75; }
+    #AiSubTransPage .ast-banner { display: flex; align-items: center; gap: .8em; margin: 1.2em 0; padding: .9em 1.1em; border-radius: .7em; background: rgba(128,128,128,.14); }
+    #AiSubTransPage .ast-dot { width: .7em; height: .7em; border-radius: 50%; background: var(--ast-warn); flex: none; }
+    #AiSubTransPage .ast-banner[data-state="ok"] .ast-dot { background: var(--ast-ok); }
+    #AiSubTransPage .ast-banner[data-state="busy"] .ast-dot { background: var(--ast-accent); animation: ast-pulse 1.2s ease-in-out infinite; }
+    #AiSubTransPage .ast-banner[data-state="bad"] .ast-dot { background: var(--ast-bad); }
+    @keyframes ast-pulse { 50% { opacity: .3; } }
+    #AiSubTransPage .ast-card { margin: 1.1em 0; padding: 1.2em 1.3em 1.3em; border-radius: .8em; background: rgba(128,128,128,.10); border: 1px solid rgba(128,128,128,.18); }
+    #AiSubTransPage .ast-card > h3 { display: flex; align-items: center; gap: .6em; margin: 0 0 .25em; font-size: 1.15em; font-weight: 600; }
+    #AiSubTransPage .ast-step { display: inline-flex; align-items: center; justify-content: center; width: 1.6em; height: 1.6em; border-radius: 50%; background: var(--ast-accent); color: #fff; font-size: .8em; font-weight: 700; flex: none; }
+    #AiSubTransPage .ast-sub { margin: 0 0 1em; opacity: .7; font-size: .92em; }
+    #AiSubTransPage .ast-row { display: flex; flex-wrap: wrap; gap: .8em; align-items: flex-end; }
+    #AiSubTransPage .ast-row > .ast-grow { flex: 1 1 16em; min-width: 0; }
+    #AiSubTransPage .ast-row .inputContainer, #AiSubTransPage .ast-row .selectContainer { margin-bottom: 0; }
+    #AiSubTransPage .selectLabel, #AiSubTransPage .inputLabel { display: block; margin-bottom: .35em; font-size: .92em; opacity: .75; }
+    #AiSubTransPage select.emby-select, #AiSubTransPage select[is="emby-select"] { width: 100%; box-sizing: border-box; padding: .65em .7em; font-size: 1em; border-radius: .35em; }
+    #AiSubTransPage .ast-inline select { width: auto !important; display: inline-block; }
+    #AiSubTransPage .ast-hint { margin: .5em 0 1em; font-size: .9em; opacity: .8; line-height: 1.45; }
+    #AiSubTransPage .ast-hint a { color: var(--ast-accent); }
+    #AiSubTransPage .ast-pill { display: none; align-items: center; gap: .45em; margin-top: .9em; padding: .5em .85em; border-radius: 2em; font-size: .92em; background: rgba(128,128,128,.16); }
+    #AiSubTransPage .ast-pill[data-state] { display: inline-flex; }
+    #AiSubTransPage .ast-pill[data-state="ok"] { background: rgba(63,185,80,.18); color: var(--ast-ok); }
+    #AiSubTransPage .ast-pill[data-state="warn"] { background: rgba(217,165,20,.16); color: var(--ast-warn); border-radius: .7em; }
+    #AiSubTransPage .ast-pill[data-state="bad"] { background: rgba(240,82,79,.16); color: var(--ast-bad); border-radius: .7em; }
+    #AiSubTransPage .ast-chips { display: flex; flex-wrap: wrap; gap: .5em; }
+    #AiSubTransPage .ast-chip { position: relative; cursor: pointer; }
+    #AiSubTransPage .ast-chip input { position: absolute; opacity: 0; pointer-events: none; }
+    #AiSubTransPage .ast-chip span { display: inline-block; padding: .45em .95em; border-radius: 2em; border: 1px solid rgba(128,128,128,.35); background: rgba(128,128,128,.10); font-size: .95em; transition: background .12s, border-color .12s; }
+    #AiSubTransPage .ast-chip input:checked + span { background: var(--ast-accent); border-color: var(--ast-accent); color: #fff; }
+    #AiSubTransPage .ast-chip input:focus-visible + span { outline: 2px solid var(--ast-accent); outline-offset: 2px; }
+    #AiSubTransPage .ast-label { display: block; margin: 1em 0 .5em; font-size: .92em; opacity: .75; }
+    #AiSubTransPage .ast-arrow { font-size: 1.4em; opacity: .5; padding: 0 .2em .35em; }
+    #AiSubTransPage details.ast-more { margin-top: 1.1em; }
+    #AiSubTransPage details.ast-more > summary { cursor: pointer; opacity: .75; font-size: .92em; }
+    #AiSubTransPage details.ast-more > div { margin-top: 1em; }
+    #AiSubTransPage .ast-inline { display: inline-flex; align-items: center; gap: .5em; }
+    #AiSubTransPage .ast-inline input[type=number] { width: 4.5em; }
+    #AiSubTransPage .ast-savebar { position: sticky; bottom: .6em; z-index: 2; display: flex; align-items: center; gap: 1em; margin: 1.1em 0; padding: .7em 1em; border-radius: .8em; background: #2a2a2a; color: #fff; border: 1px solid rgba(128,128,128,.35); box-shadow: 0 .2em .9em rgba(0,0,0,.35); }
+    #AiSubTransPage .ast-savebar .ast-note { font-size: .9em; opacity: .8; }
+    #AiSubTransPage .ast-progress { height: .5em; border-radius: 1em; background: rgba(128,128,128,.25); overflow: hidden; margin: .6em 0 .2em; }
+    #AiSubTransPage .ast-progress > div { height: 100%; width: 0; background: var(--ast-accent); transition: width .6s; }
+    #AiSubTransPage .ast-item { display: flex; align-items: center; gap: .8em; padding: .55em 0; border-top: 1px solid rgba(128,128,128,.15); }
+    #AiSubTransPage .ast-item:first-child { border-top: 0; }
+    #AiSubTransPage .ast-item.ast-indent { padding-left: 1.4em; }
+    #AiSubTransPage .ast-item .ast-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    #AiSubTransPage .ast-empty { opacity: .65; padding: .4em 0; }
+    #AiSubTransPage .ast-log { white-space: pre-wrap; font-size: .82em; max-height: 20em; overflow: auto; margin: .8em 0 0; padding: .8em; border-radius: .5em; background: rgba(0,0,0,.22); }
+    #AiSubTransPage button.ast-small { padding: .35em .9em; font-size: .9em; flex: none; }
+    #AiSubTransPage h4 { margin: 1.4em 0 .4em; font-size: 1em; font-weight: 600; }
+    @media (max-width: 40em) { #AiSubTransPage .ast-card { padding: 1em; } #AiSubTransPage .ast-arrow { display: none; } }
+  </style>
+  <div data-role="content">
+    <div class="content-primary ast-wrap">
+      <div class="ast-head">
+        <h2>AI Subtitle Translator</h2>
+        <p>Translates subtitles a title already has (for example Korean) into the language you read, and saves them next to the video.</p>
+      </div>
+      <div class="ast-banner" id="ast-banner" data-state="warn"><span class="ast-dot"></span><span id="ast-banner-text">Loading ...</span></div>
+
+      <form id="AiSubTransForm">
+        <div class="ast-card">
+          <h3><span class="ast-step">1</span>AI service</h3>
+          <p class="ast-sub">Which language model does the translating.</p>
+          <div class="selectContainer">
+            <label class="selectLabel" for="ast-service">Service</label>
+            <select is="emby-select" id="ast-service" class="emby-select-withcolor emby-select">
+              <option value="gemini">Google Gemini — free key, no subscription</option>
+              <option value="claude">Claude (Anthropic)</option>
+              <option value="openai">ChatGPT / OpenAI</option>
+              <option value="openrouter">OpenRouter — many models, one key</option>
+              <option value="groq">Groq</option>
+              <option value="ollama">Ollama — a model on your own machine</option>
+              <option value="custom">Other (OpenAI-compatible address)</option>
+            </select>
+          </div>
+          <div class="ast-hint" id="ast-service-hint"></div>
+          <div class="inputContainer" id="ast-baseurl-box">
+            <label class="inputLabel inputLabelUnfocused" for="ast-baseurl">Address of the API</label>
+            <input is="emby-input" id="ast-baseurl" type="text" autocomplete="off" />
+          </div>
+          <div class="ast-row" id="ast-key-row">
+            <div class="inputContainer ast-grow">
+              <label class="inputLabel inputLabelUnfocused" for="ast-key">API key</label>
+              <input is="emby-input" id="ast-key" type="password" autocomplete="new-password" spellcheck="false" placeholder="Paste the key here" />
+            </div>
+            <button is="emby-button" type="button" class="raised emby-button" id="ast-show" title="Show or hide the key"><span>Show</span></button>
+            <button is="emby-button" type="button" class="raised button-submit emby-button" id="ast-check"><span>Check key</span></button>
+          </div>
+          <div class="ast-pill" id="ast-check-result"></div>
+          <div class="ast-row" style="margin-top:1.2em">
+            <div class="selectContainer ast-grow">
+              <label class="selectLabel" for="ast-model">Model</label>
+              <select is="emby-select" id="ast-model" class="emby-select-withcolor emby-select"></select>
+            </div>
+            <div class="selectContainer ast-grow">
+              <label class="selectLabel" for="ast-fallback">Backup model (if the first is overloaded)</label>
+              <select is="emby-select" id="ast-fallback" class="emby-select-withcolor emby-select"></select>
+            </div>
+          </div>
+          <div class="ast-hint" id="ast-model-hint">Press "Check key" to load the models your key can use.</div>
+          <details class="ast-more">
+            <summary>More options</summary>
+            <div>
+              <label class="ast-inline">At most <input is="emby-input" id="ast-rpm" type="number" min="1" max="600" /> requests a minute</label>
+              <div class="ast-hint">Free keys allow only a few requests a minute. One episode needs about 20.</div>
+            </div>
+          </details>
+        </div>
+
+        <div class="ast-card">
+          <h3><span class="ast-step">2</span>Languages</h3>
+          <p class="ast-sub">A title is translated when it has text subtitles in one of the "from" languages and none in the "into" language.</p>
+          <span class="ast-label">Translate from</span>
+          <div class="ast-chips" id="ast-sources"></div>
+          <span class="ast-label">Translate into</span>
+          <div class="ast-chips" id="ast-targets">
+            <label class="ast-chip"><input type="radio" name="ast-target" value="en" /><span>English</span></label>
+            <label class="ast-chip"><input type="radio" name="ast-target" value="de" /><span>German · Deutsch</span></label>
+          </div>
+        </div>
+
+        <div class="ast-card">
+          <h3><span class="ast-step">3</span>Libraries</h3>
+          <p class="ast-sub">Where to look for titles. Nothing selected means all libraries.</p>
+          <div class="ast-chips" id="ast-libraries"><span class="ast-empty">Loading ...</span></div>
+        </div>
+
+        <div class="ast-card">
+          <h3><span class="ast-step">4</span>Schedule</h3>
+          <p class="ast-sub">When the plugin goes through your libraries by itself and translates what is new.</p>
+          <div class="ast-chips" id="ast-schedule">
+            <label class="ast-chip"><input type="radio" name="ast-schedule" value="daily" /><span>Every day</span></label>
+            <label class="ast-chip"><input type="radio" name="ast-schedule" value="interval" /><span>Every few hours</span></label>
+            <label class="ast-chip"><input type="radio" name="ast-schedule" value="off" /><span>Never — only when I press a button</span></label>
+          </div>
+          <div style="margin-top:1em" id="ast-schedule-daily"><label class="ast-inline">at <select is="emby-select" id="ast-hour" class="emby-select-withcolor emby-select" style="width:auto"></select> o'clock</label></div>
+          <div style="margin-top:1em" id="ast-schedule-interval"><label class="ast-inline">every <input is="emby-input" id="ast-interval" type="number" min="1" max="168" /> hours</label></div>
+          <div style="margin-top:1em" id="ast-schedule-max"><label class="ast-inline">up to <input is="emby-input" id="ast-max" type="number" min="1" max="500" /> titles each time</label>
+            <div class="ast-hint">Keep this small with a free key: its daily allowance is limited, and what is left over is done at the next run.</div></div>
+          <details class="ast-more">
+            <summary>More options</summary>
+            <div class="inputContainer">
+              <label class="inputLabel inputLabelUnfocused" for="ast-label">Name of the subtitle track in the player</label>
+              <input is="emby-input" id="ast-label" type="text" maxlength="24" />
+              <div class="fieldDescription">Shown as "AI - English". Also part of the file name (video.AI.en.srt).</div>
+            </div>
+          </details>
+        </div>
+
+        <div class="ast-savebar">
+          <button is="emby-button" type="submit" class="raised button-submit emby-button" id="ast-save"><span>Save</span></button>
+          <span class="ast-note" id="ast-save-note">Changes apply at once — no restart needed.</span>
+        </div>
+      </form>
+
+      <div class="ast-card">
+        <h3>Activity</h3>
+        <div id="ast-current-box" style="display:none">
+          <div class="ast-item"><span class="ast-name" id="ast-current"></span><button is="emby-button" type="button" class="raised emby-button ast-small" id="ast-stop"><span>Stop</span></button></div>
+          <div class="ast-progress"><div id="ast-bar"></div></div>
+        </div>
+        <h4>Waiting to be translated</h4>
+        <div id="ast-next"><div class="ast-empty">Loading ...</div></div>
+        <div style="margin-top:.8em"><button is="emby-button" type="button" class="raised emby-button ast-small" id="ast-run"><span>Translate the next ones now</span></button></div>
+        <h4>Translate one particular title</h4>
+        <p class="ast-sub">Also works for a title that already has subtitles in your language, to compare.</p>
+        <div class="inputContainer" style="margin-bottom:.4em">
+          <input is="emby-input" id="ast-search" type="text" placeholder="Search for a film or episode ..." autocomplete="off" />
+        </div>
+        <div id="ast-results"></div>
+        <details class="ast-more">
+          <summary>Log</summary>
+          <pre class="ast-log" id="ast-log"></pre>
+        </details>
+      </div>
+    </div>
+  </div>
+  <script type="text/javascript">
+    (function () {
+      var pluginId = 'd851c79b-9e0d-4c92-b016-4504924ce753';
+      var page = document.querySelector('#AiSubTransPage');
+      var $ = function (id) { return page.querySelector('#' + id); };
+      var timer = null, searchTimer = null, librariesDrawn = false, saved = null;
+
+      // provider: 0 Gemini, 1 OpenAI-compatible, 2 Claude
+      var SERVICES = {
+        gemini: { provider: 0, key: true, main: ['gemini-flash-latest'], backup: ['gemini-flash-lite-latest'],
+          hint: 'Free: create a key at <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a> with a Google account, no payment details. The free allowance is limited per day, and the bigger models are often busy — the backup model then takes over.' },
+        claude: { provider: 2, key: true, main: ['claude-opus-5-5'], backup: ['claude-haiku-5-5'],
+          hint: 'Paid per use (no subscription): create a key at <a href="https://platform.claude.com/settings/keys" target="_blank" rel="noopener">platform.claude.com</a>. A smaller model such as Haiku costs a fraction and is still good.' },
+        openai: { provider: 1, key: true, url: 'https://api.openai.com/v1', main: [], backup: [],
+          hint: 'The models behind ChatGPT, paid per use: create a key at <a href="https://platform.openai.com/api-keys" target="_blank" rel="noopener">platform.openai.com/api-keys</a>. Note: a ChatGPT Plus subscription does not include this key; the API is billed separately, by usage.' },
+        openrouter: { provider: 1, key: true, url: 'https://openrouter.ai/api/v1', main: [], backup: [],
+          hint: 'One key for models of many providers, some of them free: <a href="https://openrouter.ai/keys" target="_blank" rel="noopener">openrouter.ai/keys</a>.' },
+        groq: { provider: 1, key: true, url: 'https://api.groq.com/openai/v1', main: [], backup: [],
+          hint: 'Fast open models with a free allowance: <a href="https://console.groq.com/keys" target="_blank" rel="noopener">console.groq.com/keys</a>.' },
+        ollama: { provider: 1, key: false, url: 'http://localhost:11434/v1', main: [], backup: [], editUrl: true,
+          hint: 'A model running on your own machine: free and private, nothing leaves your network. Needs a strong computer, and small local models translate noticeably worse. Change the address if Ollama runs on another machine.' },
+        custom: { provider: 1, key: true, url: '', main: [], backup: [], editUrl: true,
+          hint: 'Any service with an OpenAI-style API (LM Studio, a company gateway ...). Enter its address; the key is optional.' }
+      };
+      var LANGS = [['kor', 'Korean'], ['jpn', 'Japanese'], ['chi', 'Chinese'], ['tha', 'Thai'], ['spa', 'Spanish'], ['fre', 'French'], ['ita', 'Italian'], ['por', 'Portuguese'], ['tur', 'Turkish'], ['rus', 'Russian'], ['hin', 'Hindi'], ['ara', 'Arabic'], ['eng', 'English'], ['ger', 'German']];
+
+      function call(method, path, body) {
+        return fetch(ApiClient.getUrl('AiSubtitleTranslator/' + path), {
+          method: method,
+          headers: { 'Content-Type': 'application/json', 'Authorization': 'MediaBrowser Token="' + ApiClient.accessToken() + '"' },
+          body: body ? JSON.stringify(body) : undefined
+        }).then(function (r) {
+          if (!r.ok) { return r.text().then(function (t) { throw new Error(t || ('HTTP ' + r.status)); }); }
+          return r.status === 200 ? r.json() : null;
+        });
+      }
+      function el(tag, cls, text) { var e = document.createElement(tag); if (cls) { e.className = cls; } if (text != null) { e.textContent = text; } return e; }
+      function button(text, onClick) {
+        var b = el('button', 'raised emby-button ast-small'); b.setAttribute('is', 'emby-button'); b.type = 'button';
+        b.appendChild(el('span', null, text)); b.addEventListener('click', function () { onClick(b); }); return b;
+      }
+      function chip(type, name, value, label, checked) {
+        var l = el('label', 'ast-chip'), i = document.createElement('input');
+        i.type = type; i.name = name; i.value = value; i.checked = !!checked;
+        l.appendChild(i); l.appendChild(el('span', null, label)); return l;
+      }
+      function radio(name, value) {
+        var all = page.querySelectorAll('input[name="' + name + '"]');
+        if (value === undefined) { for (var i = 0; i < all.length; i++) { if (all[i].checked) { return all[i].value; } } return null; }
+        for (var j = 0; j < all.length; j++) { all[j].checked = all[j].value === value; }
+      }
+      function checked(boxId) { return Array.prototype.map.call($(boxId).querySelectorAll('input:checked'), function (i) { return i.value; }); }
+      function fill(sel, list, selected, noneLabel) {
+        sel.innerHTML = '';
+        list = list.slice();
+        if (selected && list.indexOf(selected) < 0) { list.unshift(selected); }
+        if (noneLabel) { list.unshift(''); }
+        if (!list.length) { list = ['']; }
+        list.forEach(function (m) { var o = el('option', null, m || noneLabel || '— check the key first —'); o.value = m; sel.appendChild(o); });
+        sel.value = selected || '';
+      }
+      function service() { return SERVICES[$('ast-service').value] || SERVICES.gemini; }
+
+      function serviceChanged(keepUrl) {
+        var s = service();
+        $('ast-service-hint').innerHTML = s.hint;   // (fixed texts from the table above, no user data)
+        $('ast-baseurl-box').style.display = s.editUrl ? '' : 'none';
+        if (!keepUrl) { $('ast-baseurl').value = s.url || ''; }
+        $('ast-key').placeholder = s.key ? 'Paste the key here' : 'Not needed';
+        $('ast-check').querySelector('span').textContent = s.key ? 'Check key' : 'Check connection';
+      }
+      function pill(state, text) { var p = $('ast-check-result'); if (state) { p.setAttribute('data-state', state); } else { p.removeAttribute('data-state'); } p.textContent = text || ''; }
+      function pick(wanted, list) { for (var i = 0; i < wanted.length; i++) { if (list.indexOf(wanted[i]) >= 0) { return wanted[i]; } } return ''; }
+
+      function checkKey() {
+        var s = service(), b = $('ast-check');
+        if (s.key && !$('ast-key').value.trim() && $('ast-service').value !== 'custom') { pill('bad', 'Paste your API key first.'); $('ast-key').focus(); return; }
+        b.disabled = true; pill('wait', 'Checking ...');
+        var req = { Provider: s.provider, ApiKey: $('ast-key').value.trim(), BaseUrl: $('ast-baseurl').value.trim(), Model: '' };
+        call('POST', 'Test', req).then(function (r) {
+          if (!r.ok) { throw new Error(r.message); }
+          var main = $('ast-model').value || pick(s.main, r.models) || '';
+          var backup = $('ast-fallback').value || pick(s.backup, r.models) || '';
+          fill($('ast-model'), r.models, main); fill($('ast-fallback'), r.models, backup, 'none');
+          $('ast-model-hint').textContent = main ? 'Bigger models translate better; "flash", "mini" and "haiku" models are faster and cheaper.' : 'Choose a model. Bigger models translate better; small ones are faster and cheaper.';
+          if (!main) { pill('ok', '✓ ' + (s.key ? 'Key accepted' : 'Connected') + ' — ' + r.models.length + ' models. Now choose one.'); return null; }
+          req.Model = main;   // one tiny question to the model itself: a key can be valid and the model still not usable
+          return call('POST', 'Test', req).then(function (t) {
+            var who = s.key ? 'Key accepted' : 'Connected';
+            if (t.ok) { pill('ok', '✓ ' + who + ' — ' + main + ' answers.'); return; }
+            if (/503|overloaded|high demand|429|quota|rate/i.test(t.message)) {
+              pill('warn', '✓ ' + who + '. ' + main + ' is busy or over its limit right now' + (backup ? ' — ' + backup + ' takes over when that happens.' : '. Choose a backup model so translating does not stop.'));
+            } else {
+              pill('warn', '✓ ' + who + ', but ' + main + ' did not answer: ' + t.message + ' Choose another model.');
+            }
+          });
+        }).catch(function (e) { pill('bad', '✗ ' + explain(e.message)); })
+          .then(function () { b.disabled = false; banner(); });
+      }
+      function explain(m) {
+        if (/API key not valid|invalid x-api-key|Incorrect API key|401|invalid_api_key|UNAUTHENTICATED/i.test(m)) { return 'This key was not accepted. Check that it is complete and belongs to this service.'; }
+        if (/Failed to fetch|refused|No such host|Name or service not known|timed out/i.test(m)) { return 'Could not reach the service. Check the address and the server\'s internet connection.'; }
+        return m;
+      }
+
+      var last = null;
+      function banner() {
+        var b = $('ast-banner'), t = $('ast-banner-text');
+        if (last && last.current) { b.setAttribute('data-state', 'busy'); t.textContent = 'Translating ' + last.current + ' — ' + (last.progress || 0) + ' %'; return; }
+        if (!saved || !saved.Model || (SERVICES[saved.Service || 'gemini'].key && !saved.ApiKey && saved.Service !== 'custom')) { b.setAttribute('data-state', 'warn'); t.textContent = 'Not set up yet: choose a service, paste a key, press "Check key", then Save.'; return; }
+        var when = saved.Schedule === 'off' ? 'only when you start it' : saved.Schedule === 'interval' ? 'every ' + saved.IntervalHours + ' hours' : 'every day at ' + saved.DailyHour + ':00';
+        var n = last ? last.next.length : 0;
+        b.setAttribute('data-state', 'ok'); t.textContent = 'Ready — ' + saved.Model + ', ' + when + '. ' + (last && last.searching && !n ? 'Looking through the library ...' : n ? n + (n >= 25 ? '+' : '') + ' title' + (n === 1 ? '' : 's') + ' waiting.' : 'Nothing waiting.');
+      }
+
+      function status() {
+        call('GET', 'Status').then(function (s) {
+          last = s;
+          $('ast-current-box').style.display = s.current ? '' : 'none';
+          $('ast-current').textContent = s.current ? s.current + ' — ' + (s.progress || 0) + ' %' : '';
+          $('ast-bar').style.width = (s.progress || 0) + '%';
+          var box = $('ast-next'); box.innerHTML = '';
+          if (!s.next.length) { box.appendChild(el('div', 'ast-empty', s.searching ? 'Looking through the library ...' : 'Nothing: every title with subtitles in a "from" language already has them in your language.')); }
+          s.next.forEach(function (n) { box.appendChild(row(n.name, 'Translate now', n.id, false, !!s.current)); });
+          $('ast-run').disabled = !!s.current || !s.next.length;
+          $('ast-log').textContent = s.log.length ? s.log.join('\n') : 'Nothing yet.';
+          if (!librariesDrawn && saved) {
+            librariesDrawn = true; var lb = $('ast-libraries'); lb.innerHTML = '';
+            s.libraries.forEach(function (name) { lb.appendChild(chip('checkbox', 'ast-lib', name, name, (saved.Libraries || []).indexOf(name) >= 0)); });
+          }
+          banner();
+        }).catch(function () { });
+      }
+      function row(name, label, id, force, disabled) {
+        var r = el('div', 'ast-item'); r.appendChild(el('span', 'ast-name', name)); r.title = name;
+        var b = button(label, function (btn) {
+          btn.disabled = true; btn.querySelector('span').textContent = 'Started';
+          call('POST', 'Translate?itemId=' + encodeURIComponent(id) + (force ? '&force=true' : '')).then(function () { setTimeout(status, 1500); })
+            .catch(function (e) { btn.querySelector('span').textContent = 'Failed'; Dashboard.alert(e.message); });
+        });
+        b.disabled = disabled; r.appendChild(b); return r;
+      }
+      function episodeName(i) { return 'S' + ('0' + (i.ParentIndexNumber || 0)).slice(-2) + 'E' + ('0' + (i.IndexNumber || 0)).slice(-2) + ' — ' + i.Name; }
+      function search() {
+        var q = $('ast-search').value.trim(), box = $('ast-results'); box.innerHTML = '';
+        if (q.length < 2) { return; }
+        var busy = function () { return !!(last && last.current); };
+        ApiClient.getItems(ApiClient.getCurrentUserId(), { searchTerm: q, IncludeItemTypes: 'Movie,Series,Episode', Recursive: true, Limit: 12 }).then(function (res) {
+          if ($('ast-search').value.trim() !== q) { return; }   // (an answer to an older search)
+          box.innerHTML = '';
+          if (!res.Items.length) { box.appendChild(el('div', 'ast-empty', 'Nothing found for "' + q + '".')); }
+          res.Items.forEach(function (i) {
+            if (i.Type !== 'Series') {
+              box.appendChild(row(i.Type === 'Episode' ? (i.SeriesName || '') + ' ' + episodeName(i) : i.Name + (i.ProductionYear ? ' (' + i.ProductionYear + ')' : ''), 'Translate', i.Id, true, busy()));
+              return;
+            }
+            var r = el('div', 'ast-item'), list = el('div'); r.appendChild(el('span', 'ast-name', i.Name + (i.ProductionYear ? ' (' + i.ProductionYear + ')' : '') + ' — series'));
+            r.appendChild(button('Show episodes', function (btn) {
+              btn.disabled = true;
+              ApiClient.getItems(ApiClient.getCurrentUserId(), { ParentId: i.Id, IncludeItemTypes: 'Episode', Recursive: true, SortBy: 'ParentIndexNumber,IndexNumber', Limit: 300 }).then(function (eps) {
+                btn.style.display = 'none';
+                if (!eps.Items.length) { list.appendChild(el('div', 'ast-empty', 'No episodes.')); }
+                eps.Items.forEach(function (e) { var er = row(episodeName(e), 'Translate', e.Id, true, busy()); er.className += ' ast-indent'; list.appendChild(er); });
+              });
+            }));
+            box.appendChild(r); box.appendChild(list);
+          });
+        });
+      }
+
+      function scheduleChanged() {
+        var m = radio('ast-schedule');
+        $('ast-schedule-daily').style.display = m === 'daily' ? '' : 'none';
+        $('ast-schedule-interval').style.display = m === 'interval' ? '' : 'none';
+        $('ast-schedule-max').style.display = m === 'off' ? 'none' : '';
+      }
+
+      function load() {
+        Dashboard.showLoadingMsg();
+        ApiClient.getPluginConfiguration(pluginId).then(function (c) {
+          saved = c; librariesDrawn = false; pill(null);
+          $('ast-service').value = SERVICES[c.Service] ? c.Service : (c.Provider === 2 ? 'claude' : c.Provider === 1 ? 'custom' : 'gemini');
+          serviceChanged(true);
+          $('ast-baseurl').value = c.BaseUrl || service().url || '';
+          $('ast-key').value = c.ApiKey || ''; $('ast-key').type = 'password'; $('ast-show').querySelector('span').textContent = 'Show';
+          fill($('ast-model'), [], c.Model || ''); fill($('ast-fallback'), [], c.FallbackModel || '', 'none');
+          $('ast-model-hint').textContent = c.Model ? 'Press "Check key" to see all models your key can use.' : 'Press "Check key" to load the models your key can use.';
+          $('ast-rpm').value = c.RequestsPerMinute || 8;
+          var src = (c.SourceLanguages || 'kor').split(',').map(function (x) { return x.trim().toLowerCase(); }).filter(Boolean), sb = $('ast-sources'); sb.innerHTML = '';
+          LANGS.forEach(function (l) { sb.appendChild(chip('checkbox', 'ast-src', l[0], l[1], src.indexOf(l[0]) >= 0)); });
+          src.forEach(function (code) { if (!LANGS.some(function (l) { return l[0] === code; })) { sb.appendChild(chip('checkbox', 'ast-src', code, code, true)); } });
+          radio('ast-target', c.TargetLanguage === 'de' ? 'de' : 'en');
+          radio('ast-schedule', c.Schedule === 'off' || c.Schedule === 'interval' ? c.Schedule : 'daily');
+          var h = $('ast-hour'); h.innerHTML = '';
+          for (var i = 0; i < 24; i++) { var o = el('option', null, (i < 10 ? '0' : '') + i + ':00'); o.value = i; h.appendChild(o); }
+          h.value = c.DailyHour == null ? 3 : c.DailyHour; $('ast-interval').value = c.IntervalHours || 6; $('ast-max').value = c.MaxItemsPerRun || 4;
+          $('ast-label').value = c.TrackLabel == null ? 'AI' : c.TrackLabel;
+          scheduleChanged(); Dashboard.hideLoadingMsg(); status();
+        });
+      }
+
+      function save(e) {
+        e.preventDefault();
+        var s = service(), note = $('ast-save-note');
+        if (!checked('ast-sources').length) { Dashboard.alert('Choose at least one language to translate from.'); return false; }
+        if (!$('ast-model').value) { Dashboard.alert('Choose a model first: paste your key and press "Check key".'); return false; }
+        Dashboard.showLoadingMsg();
+        ApiClient.getPluginConfiguration(pluginId).then(function (c) {
+          c.Service = $('ast-service').value; c.Provider = s.provider; c.ApiKey = $('ast-key').value.trim();
+          c.BaseUrl = s.provider === 1 ? ($('ast-baseurl').value.trim() || s.url || '') : '';
+          c.Model = $('ast-model').value; c.FallbackModel = $('ast-fallback').value || '';
+          c.RequestsPerMinute = parseInt($('ast-rpm').value, 10) || 8;
+          c.SourceLanguages = checked('ast-sources').join(','); c.TargetLanguage = radio('ast-target') || 'en';
+          c.Libraries = checked('ast-libraries'); c.TrackLabel = $('ast-label').value.trim();
+          c.Schedule = radio('ast-schedule') || 'daily'; c.DailyHour = parseInt($('ast-hour').value, 10) || 0;
+          c.IntervalHours = parseInt($('ast-interval').value, 10) || 6; c.MaxItemsPerRun = parseInt($('ast-max').value, 10) || 4;
+          return ApiClient.updatePluginConfiguration(pluginId, c).then(function () { saved = c; return call('POST', 'Schedule'); });
+        }).then(function () {
+          Dashboard.hideLoadingMsg(); note.textContent = '✓ Saved — active now, no restart needed.'; banner(); status();
+          setTimeout(function () { note.textContent = 'Changes apply at once — no restart needed.'; }, 6000);
+        }).catch(function (err) { Dashboard.hideLoadingMsg(); Dashboard.alert('Saving did not work: ' + (err && err.message ? err.message : err)); });
+        return false;
+      }
+
+      page.addEventListener('pageshow', function () { load(); clearInterval(timer); timer = setInterval(status, 5000); });
+      page.addEventListener('pagehide', function () { clearInterval(timer); });
+      $('ast-service').addEventListener('change', function () {
+        serviceChanged(false); pill(null);
+        fill($('ast-model'), [], ''); fill($('ast-fallback'), [], '', 'none');
+        $('ast-key').value = saved && saved.Service === $('ast-service').value ? (saved.ApiKey || '') : '';
+        $('ast-model-hint').textContent = 'Press "' + $('ast-check').querySelector('span').textContent + '" to load the models.';
+      });
+      $('ast-show').addEventListener('click', function () { var k = $('ast-key'), show = k.type === 'password'; k.type = show ? 'text' : 'password'; this.querySelector('span').textContent = show ? 'Hide' : 'Show'; });
+      $('ast-check').addEventListener('click', checkKey);
+      $('ast-key').addEventListener('paste', function () { setTimeout(checkKey, 50); });
+      $('ast-schedule').addEventListener('change', scheduleChanged);
+      $('ast-stop').addEventListener('click', function () { call('POST', 'Cancel').then(function () { setTimeout(status, 800); }); });
+      $('ast-run').addEventListener('click', function () { this.disabled = true; call('POST', 'RunNow').then(function () { setTimeout(status, 2000); }); });
+      $('ast-search').addEventListener('input', function () { clearTimeout(searchTimer); searchTimer = setTimeout(search, 350); });
+      $('AiSubTransForm').addEventListener('submit', save);
+    })();
+  </script>
+</div>
+</body>
+</html>
